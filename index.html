@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vánoční sprint</title>
+    <style>
+        /* Reset a základní nastavení stránky */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1b2a4a 0%, #0d1526 100%);
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 10px;
+            gap: 8px;
+        }
+
+        /* Kompaktní horní lišta s přepínači map, obtížnosti a restartem */
+        #top-bar {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 8px 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .group-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #94a3b8;
+            margin-right: 2px;
+        }
+
+        .pill-btn {
+            background: rgba(30, 41, 59, 0.9);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .pill-btn:hover {
+            background: rgba(51, 65, 85, 0.95);
+            color: #f8fafc;
+        }
+
+        .pill-btn.active {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #0f172a;
+            border-color: #fde68a;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+        }
+
+        .pill-btn.diff-btn.active[data-diff="easy"] {
+            background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+            color: #052e16;
+            border-color: #a7f3d0;
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+        }
+
+        .pill-btn.diff-btn.active[data-diff="hard"] {
+            background: linear-gradient(135deg, #f87171 0%, #dc2626 100%);
+            color: #ffffff;
+            border-color: #fecaca;
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+        }
+
+        #top-restart-btn {
+            background: rgba(51, 65, 85, 0.9);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.15s;
+        }
+
+        #top-restart-btn:hover {
+            background: #475569;
+            transform: scale(1.04);
+        }
+
+        /* Hlavní kontejner pro hru a UI */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 960 / 560;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 255, 255, 0.12);
+            background-color: #0f1c35;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Horní lišta s UI (HUD) uvnitř hry */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .score-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            border-radius: 999px;
+            padding: 6px 18px 6px 10px;
+            font-size: clamp(1rem, 2.2vw, 1.35rem);
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+        }
+
+        .score-badge.player {
+            border-color: rgba(52, 211, 153, 0.6);
+            color: #6ee7b7;
+        }
+
+        .score-badge.santa {
+            border-color: rgba(248, 113, 113, 0.6);
+            color: #fca5a5;
+            padding: 6px 10px 6px 18px;
+            flex-direction: row-reverse;
+        }
+
+        .icon-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Časovač uprostřed */
+        #timer {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(251, 191, 36, 0.65);
+            border-radius: 14px;
+            padding: 6px 22px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: clamp(1.3rem, 3vw, 2rem);
+            font-weight: 900;
+            color: #fde68a;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            transition: color 0.2s, border-color 0.2s;
+        }
+
+        #timer.urgent {
+            color: #ff4d4d;
+            border-color: #ff4d4d;
+            animation: pulse 0.6s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); box-shadow: 0 0 12px rgba(255, 77, 77, 0.4); }
+            to { transform: scale(1.1); box-shadow: 0 0 28px rgba(255, 77, 77, 0.9); }
+        }
+
+        /* Obrazovka výsledků na konci kola */
+        #end-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 14, 28, 0.82);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+            animation: fadeIn 0.35s ease;
+        }
+
+        #end-overlay.visible {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .result-card {
+            background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid rgba(251, 191, 36, 0.5);
+            border-radius: 22px;
+            padding: 26px 36px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            max-width: 500px;
+            width: 94%;
+        }
+
+        #winner-title {
+            font-size: clamp(1.7rem, 4vw, 2.2rem);
+            font-weight: 900;
+            margin-bottom: 16px;
+            color: #fde68a;
+            text-shadow: 0 2px 10px rgba(251, 191, 36, 0.35);
+        }
+
+        .final-scores {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            gap: 14px;
+        }
+
+        .final-score-box {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 14px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .final-score-box .label {
+            font-size: 0.9rem;
+            opacity: 0.85;
+            margin-bottom: 2px;
+        }
+
+        .final-score-box .value {
+            font-size: 1.9rem;
+            font-weight: 900;
+        }
+
+        .end-selectors {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 22px;
+            align-items: center;
+        }
+
+        #restart-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 999px;
+            padding: 13px 38px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(16, 185, 129, 0.45);
+            transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+        }
+
+        #restart-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 12px 26px rgba(16, 185, 129, 0.6);
+            filter: brightness(1.08);
+        }
+
+        #restart-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        /* Stručná nápověda ovládání pod hrou */
+        #controls-hint {
+            font-size: 0.86rem;
+            color: #94a3b8;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .keycap {
+            display: inline-block;
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-bottom-width: 3px;
+            border-radius: 6px;
+            padding: 1px 7px;
+            color: #f8fafc;
+            font-weight: 700;
+            font-size: 0.78rem;
+            margin-right: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kompaktní horní lišta: přepínače Map, Obtížnosti AI a Restart -->
+    <div id="top-bar">
+        <div class="control-group">
+            <span class="group-label">Mapa:</span>
+            <button class="pill-btn map-btn active" data-map="square">Náměstí</button>
+            <button class="pill-btn map-btn" data-map="factory">Továrna</button>
+            <button class="pill-btn map-btn" data-map="forest">Les</button>
+        </div>
+
+        <div class="control-group">
+            <span class="group-label">AI:</span>
+            <button class="pill-btn diff-btn" data-diff="easy">Snadná</button>
+            <button class="pill-btn diff-btn active" data-diff="medium">Střední</button>
+            <button class="pill-btn diff-btn" data-diff="hard">Těžká</button>
+        </div>
+
+        <button id="top-restart-btn" title="Restartovat kolo">↻ Restart</button>
+    </div>
+
+    <!-- Herní plocha -->
+    <div id="game-wrapper">
+        <!-- Horní HUD uvnitř plátna -->
+        <div id="hud">
+            <div class="score-badge player">
+                <div class="icon-circle">🧝</div>
+                <span>Hráč: <span id="player-score">0</span></span>
+            </div>
+
+            <div id="timer">01:30</div>
+
+            <div class="score-badge santa">
+                <div class="icon-circle">🎅</div>
+                <span>Santa: <span id="santa-score">0</span></span>
+            </div>
+        </div>
+
+        <!-- Herní plátno -->
+        <canvas id="gameCanvas" width="960" height="560"></canvas>
+
+        <!-- Obrazovka výsledků na konci kola -->
+        <div id="end-overlay">
+            <div class="result-card">
+                <div id="winner-title">Vyhrál jsi!</div>
+                <div class="final-scores">
+                    <div class="final-score-box">
+                        <div class="label">🧝 Hráč</div>
+                        <div class="value" id="final-player-score" style="color:#6ee7b7;">0</div>
+                    </div>
+                    <div class="final-score-box">
+                        <div class="label">🎅 Santa</div>
+                        <div class="value" id="final-santa-score" style="color:#fca5a5;">0</div>
+                    </div>
+                </div>
+
+                <!-- Přepínače mapy a obtížnosti i na konci kola -->
+                <div class="end-selectors">
+                    <div class="control-group">
+                        <span class="group-label">Mapa:</span>
+                        <button class="pill-btn map-btn active" data-map="square">Náměstí</button>
+                        <button class="pill-btn map-btn" data-map="factory">Továrna</button>
+                        <button class="pill-btn map-btn" data-map="forest">Les</button>
+                    </div>
+                    <div class="control-group">
+                        <span class="group-label">AI:</span>
+                        <button class="pill-btn diff-btn" data-diff="easy">Snadná</button>
+                        <button class="pill-btn diff-btn active" data-diff="medium">Střední</button>
+                        <button class="pill-btn diff-btn" data-diff="hard">Těžká</button>
+                    </div>
+                </div>
+
+                <button id="restart-btn">Hrát znovu</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls-hint">
+        <span><span class="keycap">A</span> Vlevo</span>
+        <span><span class="keycap">D</span> Vpravo</span>
+        <span><span class="keycap">Mezerník</span> Skok</span>
+        <span>🔵/🔴 Baňka +1 &nbsp;|&nbsp; ⭐ Hvězda +3 &nbsp;|&nbsp; 🌈 Kouzelná koule +5</span>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // --- Základní nastavení plátna ---
+            const canvas = document.getElementById("gameCanvas");
+            const ctx = canvas.getContext("2d");
+            const W = 960;
+            const H = 560;
+
+            // --- UI prvky ---
+            const playerScoreEl = document.getElementById("player-score");
+            const santaScoreEl = document.getElementById("santa-score");
+            const timerEl = document.getElementById("timer");
+            const endOverlay = document.getElementById("end-overlay");
+            const winnerTitleEl = document.getElementById("winner-title");
+            const finalPlayerScoreEl = document.getElementById("final-player-score");
+            const finalSantaScoreEl = document.getElementById("final-santa-score");
+            const restartBtn = document.getElementById("restart-btn");
+            const topRestartBtn = document.getElementById("top-restart-btn");
+            const mapButtons = document.querySelectorAll(".map-btn");
+            const diffButtons = document.querySelectorAll(".diff-btn");
+
+            // --- Konstanty fyziky a hry ---
+            const GRAVITY = 1350;
+            const MOVE_ACCEL_GROUND = 2200;
+            const MOVE_ACCEL_ICE = 520;
+            const MOVE_ACCEL_AIR = 1500;
+            const MAX_SPEED = 270;
+            const FRICTION_GROUND = 0.80;
+            const FRICTION_ICE = 0.965;
+            const FRICTION_AIR = 0.94;
+            const JUMP_VEL = -540;
+            const CHIMNEY_VEL = -760;
+            const ROUND_DURATION = 90; // 90 sekund (01:30)
+
+            // --- Nastavení obtížností AI ---
+            const DIFFICULTIES = {
+                easy: {
+                    name: "Snadná",
+                    speedFactor: 0.72,
+                    rethinkMin: 0.75,
+                    rethinkMax: 1.25,
+                    valueWeight: 95,
+                    jumpCooldown: 0.9,
+                    hesitateChance: 0.16
+                },
+                medium: {
+                    name: "Střední",
+                    speedFactor: 0.90,
+                    rethinkMin: 0.45,
+                    rethinkMax: 0.75,
+                    valueWeight: 145,
+                    jumpCooldown: 0.6,
+                    hesitateChance: 0.04
+                },
+                hard: {
+                    name: "Těžká",
+                    speedFactor: 1.07,
+                    rethinkMin: 0.22,
+                    rethinkMax: 0.40,
+                    valueWeight: 230,
+                    jumpCooldown: 0.42,
+                    hesitateChance: 0.0
+                }
+            };
+
+            // --- Definice 3 map ---
+            const MAPS = {
+                square: {
+                    id: "square",
+                    name: "Náměstí",
+                    platforms: [
+                        { x: 0, y: 500, w: 960, h: 60, type: "ground", ice: false },
+                        { x: 350, y: 500, w: 260, h: 10, type: "ice_patch", ice: true },
+                        { x: 40, y: 385, w: 210, h: 20, type: "roof", ice: false },
+                        { x: 330, y: 370, w: 300, h: 20, type: "roof", ice: true },
+                        { x: 710, y: 385, w: 210, h: 20, type: "roof", ice: false },
+                        { x: 170, y: 265, w: 180, h: 18, type: "balcony", ice: false },
+                        { x: 610, y: 265, w: 180, h: 18, type: "balcony", ice: false },
+                        { x: 380, y: 200, w: 200, h: 16, type: "lights", ice: false },
+                        { x: 70, y: 155, w: 130, h: 16, type: "treetop", ice: false },
+                        { x: 760, y: 155, w: 130, h: 16, type: "treetop", ice: false }
+                    ],
+                    iceZones: [{ x1: 350, x2: 610, y: 500 }],
+                    chimneys: [
+                        { x: 245, y: 454, w: 54, h: 46, puffTimer: 0, style: "brick" },
+                        { x: 660, y: 454, w: 54, h: 46, puffTimer: 0, style: "brick" },
+                        { x: 453, y: 328, w: 54, h: 42, puffTimer: 0, style: "brick" }
+                    ],
+                    spawnPoints: {
+                        common: [
+                            { x: 110, y: 472 }, { x: 210, y: 472 }, { x: 420, y: 472 }, { x: 540, y: 472 },
+                            { x: 760, y: 472 }, { x: 880, y: 472 }, { x: 90, y: 356 }, { x: 185, y: 356 },
+                            { x: 375, y: 342 }, { x: 580, y: 342 }, { x: 760, y: 356 }, { x: 855, y: 356 },
+                            { x: 230, y: 236 }, { x: 300, y: 236 }, { x: 660, y: 236 }, { x: 730, y: 236 }
+                        ],
+                        star: [
+                            { x: 135, y: 125 }, { x: 825, y: 125 }, { x: 420, y: 170 }, { x: 540, y: 170 },
+                            { x: 260, y: 236 }, { x: 700, y: 236 }
+                        ],
+                        orb: [
+                            { x: 480, y: 162 }, { x: 480, y: 280 }
+                        ]
+                    },
+                    snow: true
+                },
+                factory: {
+                    id: "factory",
+                    name: "Továrna na hračky",
+                    platforms: [
+                        { x: 0, y: 500, w: 960, h: 60, type: "factory_floor", ice: false },
+                        { x: 180, y: 500, w: 600, h: 10, type: "ice_patch", ice: true },
+                        { x: 60, y: 390, w: 230, h: 20, type: "conveyor", ice: true },
+                        { x: 670, y: 390, w: 230, h: 20, type: "conveyor", ice: true },
+                        { x: 355, y: 360, w: 250, h: 20, type: "shelf", ice: false },
+                        { x: 140, y: 260, w: 210, h: 18, type: "shelf", ice: false },
+                        { x: 610, y: 260, w: 210, h: 18, type: "shelf", ice: false },
+                        { x: 375, y: 190, w: 210, h: 18, type: "conveyor", ice: false },
+                        { x: 40, y: 155, w: 120, h: 16, type: "shelf", ice: false },
+                        { x: 800, y: 155, w: 120, h: 16, type: "shelf", ice: false }
+                    ],
+                    iceZones: [{ x1: 180, x2: 780, y: 500 }],
+                    chimneys: [
+                        { x: 110, y: 454, w: 54, h: 46, puffTimer: 0, style: "spring" },
+                        { x: 453, y: 454, w: 54, h: 46, puffTimer: 0, style: "spring" },
+                        { x: 796, y: 454, w: 54, h: 46, puffTimer: 0, style: "spring" }
+                    ],
+                    spawnPoints: {
+                        common: [
+                            { x: 80, y: 472 }, { x: 260, y: 472 }, { x: 380, y: 472 }, { x: 580, y: 472 },
+                            { x: 700, y: 472 }, { x: 900, y: 472 }, { x: 120, y: 362 }, { x: 220, y: 362 },
+                            { x: 410, y: 332 }, { x: 550, y: 332 }, { x: 730, y: 362 }, { x: 840, y: 362 },
+                            { x: 200, y: 232 }, { x: 290, y: 232 }, { x: 670, y: 232 }, { x: 760, y: 232 }
+                        ],
+                        star: [
+                            { x: 100, y: 125 }, { x: 860, y: 125 }, { x: 415, y: 160 }, { x: 545, y: 160 },
+                            { x: 480, y: 325 }
+                        ],
+                        orb: [
+                            { x: 480, y: 145 }, { x: 480, y: 250 }
+                        ]
+                    },
+                    snow: false
+                },
+                forest: {
+                    id: "forest",
+                    name: "Les u severního pólu",
+                    platforms: [
+                        { x: 0, y: 500, w: 960, h: 60, type: "ground", ice: false },
+                        { x: 290, y: 500, w: 380, h: 12, type: "ice_patch", ice: true }, // Zamrzlé jezírko
+                        { x: 30, y: 385, w: 200, h: 18, type: "wood_bridge", ice: false },
+                        { x: 290, y: 375, w: 140, h: 18, type: "wood_bridge", ice: false },
+                        { x: 530, y: 375, w: 140, h: 18, type: "wood_bridge", ice: false },
+                        { x: 730, y: 385, w: 200, h: 18, type: "wood_bridge", ice: false },
+                        { x: 140, y: 265, w: 220, h: 18, type: "branch", ice: false },
+                        { x: 600, y: 265, w: 220, h: 18, type: "branch", ice: false },
+                        { x: 390, y: 195, w: 180, h: 16, type: "wood_bridge", ice: false },
+                        { x: 60, y: 150, w: 130, h: 16, type: "treetop", ice: false },
+                        { x: 770, y: 150, w: 130, h: 16, type: "treetop", ice: false }
+                    ],
+                    iceZones: [{ x1: 290, x2: 670, y: 500 }],
+                    chimneys: [
+                        { x: 230, y: 454, w: 54, h: 46, puffTimer: 0, style: "geyser" },
+                        { x: 676, y: 454, w: 54, h: 46, puffTimer: 0, style: "geyser" },
+                        { x: 453, y: 454, w: 54, h: 46, puffTimer: 0, style: "geyser" }
+                    ],
+                    spawnPoints: {
+                        common: [
+                            { x: 80, y: 472 }, { x: 180, y: 472 }, { x: 350, y: 472 }, { x: 610, y: 472 },
+                            { x: 790, y: 472 }, { x: 890, y: 472 }, { x: 100, y: 356 }, { x: 180, y: 356 },
+                            { x: 360, y: 346 }, { x: 600, y: 346 }, { x: 800, y: 356 }, { x: 880, y: 356 },
+                            { x: 200, y: 236 }, { x: 300, y: 236 }, { x: 660, y: 236 }, { x: 760, y: 236 }
+                        ],
+                        star: [
+                            { x: 125, y: 120 }, { x: 835, y: 120 }, { x: 430, y: 165 }, { x: 530, y: 165 },
+                            { x: 250, y: 236 }, { x: 710, y: 236 }
+                        ],
+                        orb: [
+                            { x: 480, y: 155 }, { x: 480, y: 290 }
+                        ]
+                    },
+                    snow: true
+                }
+            };
+
+            // --- Stav hry ---
+            let currentMapId = "square";
+            let currentDiffId = "medium";
+            let currentMap = MAPS[currentMapId];
+            let gameOver = false;
+            let timeLeft = ROUND_DURATION;
+            let lastTime = 0;
+            let ornamentSpawnTimer = 0;
+            let globalTime = 0;
+
+            // --- Klávesy (pouze A, D, Mezerník) ---
+            const keys = {
+                left: false,
+                right: false,
+                jump: false
+            };
+
+            window.addEventListener("keydown", (e) => {
+                const code = e.code;
+                if (code === "KeyA") keys.left = true;
+                if (code === "KeyD") keys.right = true;
+                if (code === "Space") {
+                    e.preventDefault();
+                    keys.jump = true;
+                }
+            });
+
+            window.addEventListener("keyup", (e) => {
+                const code = e.code;
+                if (code === "KeyA") keys.left = false;
+                if (code === "KeyD") keys.right = false;
+                if (code === "Space") keys.jump = false;
+            });
+
+            // --- Částice (sníh / jiskry / kouř / stopy) ---
+            const snowflakes = [];
+            for (let i = 0; i < 85; i++) {
+                snowflakes.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    r: 1.2 + Math.random() * 2.5,
+                    speedY: 22 + Math.random() * 42,
+                    drift: (Math.random() - 0.5) * 20,
+                    alpha: 0.35 + Math.random() * 0.55
+                });
+            }
+
+            let particles = [];
+            let floatingTexts = [];
+            let ornaments = [];
+
+            // --- Postavy ---
+            function createPlayer() {
+                return {
+                    x: 110,
+                    y: 452,
+                    w: 32,
+                    h: 46,
+                    vx: 0,
+                    vy: 0,
+                    grounded: false,
+                    onIce: false,
+                    facing: 1,
+                    score: 0,
+                    walkCycle: 0,
+                    footstepTimer: 0
+                };
+            }
+
+            function createSanta() {
+                return {
+                    x: 810,
+                    y: 452,
+                    w: 36,
+                    h: 48,
+                    vx: 0,
+                    vy: 0,
+                    grounded: false,
+                    onIce: false,
+                    facing: -1,
+                    score: 0,
+                    walkCycle: 0,
+                    footstepTimer: 0,
+                    target: null,
+                    rethinkTimer: 0,
+                    jumpCooldown: 0,
+                    hesitateTimer: 0,
+                    exclamationTimer: 0
+                };
+            }
+
+            let player = createPlayer();
+            let santa = createSanta();
+
+            // --- Synchronizace aktivních tlačítek UI ---
+            function syncUIButtons() {
+                mapButtons.forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.map === currentMapId);
+                });
+                diffButtons.forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.diff === currentDiffId);
+                });
+            }
+
+            mapButtons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    currentMapId = btn.dataset.map;
+                    currentMap = MAPS[currentMapId];
+                    syncUIButtons();
+                    resetGame();
+                });
+            });
+
+            diffButtons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    currentDiffId = btn.dataset.diff;
+                    syncUIButtons();
+                    resetGame();
+                });
+            });
+
+            // --- Spuštění / Restart hry ---
+            function resetGame() {
+                currentMap = MAPS[currentMapId];
+                // Reset puffTimer na komínech
+                for (const c of currentMap.chimneys) {
+                    c.puffTimer = 0;
+                }
+                gameOver = false;
+                timeLeft = ROUND_DURATION;
+                ornamentSpawnTimer = 0;
+                particles = [];
+                floatingTexts = [];
+                ornaments = [];
+                player = createPlayer();
+                santa = createSanta();
+
+                // Počáteční várka ozdob
+                for (let i = 0; i < 6; i++) spawnOrnament("common");
+                spawnOrnament("star");
+
+                updateHUD();
+                timerEl.classList.remove("urgent");
+                endOverlay.classList.remove("visible");
+            }
+
+            restartBtn.addEventListener("click", resetGame);
+            topRestartBtn.addEventListener("click", resetGame);
+
+            // --- Spawn ozdob ---
+            function spawnOrnament(forcedType) {
+                if (ornaments.length >= 14) return;
+
+                let type = forcedType;
+                if (!type) {
+                    const hasOrb = ornaments.some((o) => o.type === "orb");
+                    const r = Math.random();
+                    if (!hasOrb && r < 0.09) {
+                        type = "orb";
+                    } else if (r < 0.32) {
+                        type = "star";
+                    } else {
+                        type = "common";
+                    }
+                }
+
+                const list = currentMap.spawnPoints[type];
+                const shuffled = [...list].sort(() => Math.random() - 0.5);
+                for (const pt of shuffled) {
+                    const occupied = ornaments.some((o) => Math.hypot(o.x - pt.x, o.y - pt.y) < 38);
+                    if (!occupied) {
+                        const colors = ["#ef4444", "#3b82f6"];
+                        ornaments.push({
+                            x: pt.x,
+                            y: pt.y,
+                            type: type,
+                            value: type === "orb" ? 5 : type === "star" ? 3 : 1,
+                            color: colors[Math.floor(Math.random() * colors.length)],
+                            phase: Math.random() * Math.PI * 2,
+                            r: type === "orb" ? 15 : type === "star" ? 13 : 11
+                        });
+                        break;
+                    }
+                }
+            }
+
+            // --- Pomocné funkce pro částice ---
+            function createSparkles(x, y, color, count) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 50 + Math.random() * 140;
+                    particles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 40,
+                        life: 0.4 + Math.random() * 0.35,
+                        maxLife: 0.75,
+                        r: 2 + Math.random() * 3,
+                        color: color,
+                        type: "sparkle"
+                    });
+                }
+            }
+
+            function createSmokePuff(x, y, count, color) {
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: x + (Math.random() - 0.5) * 36,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 70,
+                        vy: -60 - Math.random() * 100,
+                        life: 0.5 + Math.random() * 0.4,
+                        maxLife: 0.9,
+                        r: 7 + Math.random() * 8,
+                        color: color || "#e2e8f0",
+                        type: "smoke"
+                    });
+                }
+            }
+
+            function createSnowFootstep(x, y) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 20,
+                    vy: -15 - Math.random() * 20,
+                    life: 0.35,
+                    maxLife: 0.35,
+                    r: 2.5 + Math.random() * 2,
+                    color: currentMapId === "factory" ? "#fde68a" : "#f8fafc",
+                    type: "snow"
+                });
+            }
+
+            function addFloatingText(x, y, text, color) {
+                floatingTexts.push({
+                    x: x,
+                    y: y,
+                    text: text,
+                    color: color,
+                    life: 0.9,
+                    maxLife: 0.9
+                });
+            }
+
+            // --- Fyzika a kolize postavy s prostředím ---
+            function updateCharacterPhysics(char, moveDir, wantJump, dt) {
+                if (moveDir !== 0) {
+                    char.facing = moveDir;
+                }
+
+                const diff = DIFFICULTIES[currentDiffId];
+                const accel = char.grounded
+                    ? (char.onIce ? MOVE_ACCEL_ICE : MOVE_ACCEL_GROUND)
+                    : MOVE_ACCEL_AIR;
+
+                const maxSpd = char === santa ? MAX_SPEED * diff.speedFactor : MAX_SPEED;
+                char.vx += moveDir * accel * dt;
+
+                const friction = char.grounded
+                    ? (char.onIce ? FRICTION_ICE : FRICTION_GROUND)
+                    : FRICTION_AIR;
+
+                if (moveDir === 0) {
+                    char.vx *= Math.pow(friction, dt * 60);
+                    if (Math.abs(char.vx) < 4) char.vx = 0;
+                } else if (Math.abs(char.vx) > maxSpd) {
+                    char.vx = Math.sign(char.vx) * maxSpd;
+                }
+
+                // Jednoduchý skok pouze ze země (ŽÁDNÝ dvojitý skok!)
+                if (wantJump && char.grounded) {
+                    char.vy = JUMP_VEL;
+                    char.grounded = false;
+                    char.onIce = false;
+                    createSnowFootstep(char.x + char.w / 2, char.y + char.h);
+                }
+
+                // Gravitace
+                char.vy += GRAVITY * dt;
+                if (char.vy > 800) char.vy = 800;
+
+                const prevBottom = char.y + char.h;
+
+                // Pohyb po ose X
+                char.x += char.vx * dt;
+                if (char.x < 4) {
+                    char.x = 4;
+                    char.vx = 0;
+                } else if (char.x + char.w > W - 4) {
+                    char.x = W - 4 - char.w;
+                    char.vx = 0;
+                }
+
+                // Pohyb po ose Y
+                char.y += char.vy * dt;
+                char.grounded = false;
+                char.onIce = false;
+
+                // Kolize s plošinami (průchozí zdola nahoru, pevné shora)
+                if (char.vy >= 0) {
+                    for (const p of currentMap.platforms) {
+                        if (p.type === "ice_patch") continue;
+                        const overlapsX = char.x + char.w - 4 > p.x && char.x + 4 < p.x + p.w;
+                        if (overlapsX && prevBottom <= p.y + 10 && char.y + char.h >= p.y) {
+                            char.y = p.y - char.h;
+                            char.vy = 0;
+                            char.grounded = true;
+                            char.onIce = p.ice;
+                            break;
+                        }
+                    }
+
+                    // Detekce kluzkých zón na hlavní podlaze
+                    if (char.grounded && char.y + char.h === 500) {
+                        const centerX = char.x + char.w / 2;
+                        for (const z of currentMap.iceZones) {
+                            if (centerX > z.x1 && centerX < z.x2) {
+                                char.onIce = true;
+                            }
+                        }
+                    }
+                }
+
+                // Kolize s komíny / pružinami / gejzíry
+                for (const c of currentMap.chimneys) {
+                    const overlapsX = char.x + char.w - 4 > c.x && char.x + 4 < c.x + c.w;
+                    const overlapsY = char.y + char.h >= c.y && char.y + char.h <= c.y + 24;
+                    if (overlapsX && overlapsY && char.vy >= 0) {
+                        char.vy = CHIMNEY_VEL;
+                        char.grounded = false;
+                        char.onIce = false;
+                        c.puffTimer = 0.28;
+                        const smokeColor = c.style === "geyser" ? "#bae6fd" : c.style === "spring" ? "#fde68a" : "#e2e8f0";
+                        createSmokePuff(c.x + c.w / 2, c.y, 12, smokeColor);
+                    }
+                }
+
+                // Animace chůze a stopy
+                if (char.grounded && Math.abs(char.vx) > 25) {
+                    char.walkCycle += dt * (Math.abs(char.vx) / 30);
+                    char.footstepTimer -= dt;
+                    if (char.footstepTimer <= 0) {
+                        createSnowFootstep(char.x + char.w / 2, char.y + char.h - 2);
+                        char.footstepTimer = 0.14;
+                    }
+                } else {
+                    char.walkCycle = 0;
+                }
+            }
+
+            // --- Umělá inteligence Santa Clause (podle zvolené obtížnosti) ---
+            function updateSantaAI(dt) {
+                const diff = DIFFICULTIES[currentDiffId];
+
+                if (santa.exclamationTimer > 0) santa.exclamationTimer -= dt;
+                if (santa.jumpCooldown > 0) santa.jumpCooldown -= dt;
+                if (santa.hesitateTimer > 0) {
+                    santa.hesitateTimer -= dt;
+                    updateCharacterPhysics(santa, 0, false, dt);
+                    return;
+                }
+
+                santa.rethinkTimer -= dt;
+                if (santa.rethinkTimer <= 0 || !santa.target || !ornaments.includes(santa.target)) {
+                    santa.rethinkTimer = diff.rethinkMin + Math.random() * (diff.rethinkMax - diff.rethinkMin);
+
+                    if (diff.hesitateChance > 0 && Math.random() < diff.hesitateChance) {
+                        santa.hesitateTimer = 0.3 + Math.random() * 0.35;
+                    }
+
+                    let bestScore = -Infinity;
+                    let bestOrn = null;
+                    const sx = santa.x + santa.w / 2;
+                    const sy = santa.y + santa.h / 2;
+
+                    for (const o of ornaments) {
+                        const dist = Math.hypot(o.x - sx, o.y - sy);
+                        const priority = (o.value * diff.valueWeight) - dist;
+                        if (priority > bestScore) {
+                            bestScore = priority;
+                            bestOrn = o;
+                        }
+                    }
+                    santa.target = bestOrn;
+                }
+
+                let moveDir = 0;
+                let wantJump = false;
+
+                if (santa.target) {
+                    const sx = santa.x + santa.w / 2;
+                    const sy = santa.y + santa.h / 2;
+                    const dx = santa.target.x - sx;
+                    const dy = santa.target.y - sy;
+
+                    if (dx > 12) moveDir = 1;
+                    else if (dx < -12) moveDir = -1;
+
+                    if (dy < -45 && santa.grounded && santa.jumpCooldown <= 0) {
+                        if (dy < -135) {
+                            let nearestChimney = null;
+                            let minCDist = Infinity;
+                            for (const c of currentMap.chimneys) {
+                                const cd = Math.abs((c.x + c.w / 2) - sx);
+                                if (cd < minCDist && c.y >= sy - 40) {
+                                    minCDist = cd;
+                                    nearestChimney = c;
+                                }
+                            }
+                            if (nearestChimney && minCDist < 290) {
+                                const cx = nearestChimney.x + nearestChimney.w / 2;
+                                moveDir = cx > sx ? 1 : -1;
+                                if (Math.abs(cx - sx) < 42 && nearestChimney.y < sy) {
+                                    wantJump = true;
+                                    santa.jumpCooldown = diff.jumpCooldown;
+                                }
+                            } else {
+                                wantJump = true;
+                                santa.jumpCooldown = diff.jumpCooldown;
+                            }
+                        } else {
+                            wantJump = true;
+                            santa.jumpCooldown = diff.jumpCooldown;
+                        }
+                    }
+
+                    // Občasný skok přes překážku / komín při běhu po zemi
+                    if (santa.grounded && santa.jumpCooldown <= 0 && Math.abs(santa.vx) > 60) {
+                        for (const c of currentMap.chimneys) {
+                            const cx = c.x + c.w / 2;
+                            if (Math.abs(cx - sx) < 55 && Math.sign(cx - sx) === moveDir && Math.abs(c.y + c.h - (santa.y + santa.h)) < 25) {
+                                wantJump = true;
+                                santa.jumpCooldown = diff.jumpCooldown;
+                            }
+                        }
+                    }
+                }
+
+                updateCharacterPhysics(santa, moveDir, wantJump, dt);
+            }
+
+            // --- Kontrola sbírání ozdob ---
+            function checkOrnamentCollection() {
+                for (let i = ornaments.length - 1; i >= 0; i--) {
+                    const o = ornaments[i];
+                    const pCenterX = player.x + player.w / 2;
+                    const pCenterY = player.y + player.h / 2;
+                    const sCenterX = santa.x + santa.w / 2;
+                    const sCenterY = santa.y + santa.h / 2;
+
+                    const pDist = Math.hypot(pCenterX - o.x, pCenterY - o.y);
+                    const sDist = Math.hypot(sCenterX - o.x, sCenterY - o.y);
+
+                    if (pDist < o.r + 22) {
+                        player.score += o.value;
+                        const sparkColor = o.type === "orb" ? "#c084fc" : o.type === "star" ? "#fde047" : o.color;
+                        createSparkles(o.x, o.y, sparkColor, o.type === "orb" ? 22 : 12);
+                        addFloatingText(o.x, o.y - 10, "+" + o.value, "#6ee7b7");
+
+                        if (sDist < 125) {
+                            santa.exclamationTimer = 1.25;
+                        }
+
+                        ornaments.splice(i, 1);
+                        updateHUD();
+                    } else if (sDist < o.r + 22) {
+                        santa.score += o.value;
+                        const sparkColor = o.type === "orb" ? "#c084fc" : o.type === "star" ? "#fde047" : o.color;
+                        createSparkles(o.x, o.y, sparkColor, o.type === "orb" ? 22 : 12);
+                        addFloatingText(o.x, o.y - 10, "+" + o.value, "#fca5a5");
+                        ornaments.splice(i, 1);
+                        updateHUD();
+                    }
+                }
+            }
+
+            // --- Aktualizace HUD a časovače ---
+            function updateHUD() {
+                playerScoreEl.textContent = player.score;
+                santaScoreEl.textContent = santa.score;
+
+                const t = Math.max(0, Math.ceil(timeLeft));
+                const mins = Math.floor(t / 60);
+                const secs = t % 60;
+                timerEl.textContent = String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+
+                if (t <= 10 && t > 0) {
+                    timerEl.classList.add("urgent");
+                } else {
+                    timerEl.classList.remove("urgent");
+                }
+            }
+
+            function finishGame() {
+                gameOver = true;
+                timerEl.textContent = "00:00";
+                timerEl.classList.remove("urgent");
+
+                finalPlayerScoreEl.textContent = player.score;
+                finalSantaScoreEl.textContent = santa.score;
+
+                if (player.score > santa.score) {
+                    winnerTitleEl.textContent = "Vyhrál jsi!";
+                    winnerTitleEl.style.color = "#6ee7b7";
+                } else if (santa.score > player.score) {
+                    winnerTitleEl.textContent = "Santa byl rychlejší!";
+                    winnerTitleEl.style.color = "#fca5a5";
+                } else {
+                    winnerTitleEl.textContent = "Remíza!";
+                    winnerTitleEl.style.color = "#fde68a";
+                }
+
+                endOverlay.classList.add("visible");
+            }
+
+            // --- Hlavní update smyčka ---
+            function update(dt) {
+                globalTime += dt;
+
+                if (currentMap.snow) {
+                    for (const s of snowflakes) {
+                        s.y += s.speedY * dt;
+                        s.x += (s.drift + Math.sin(globalTime + s.r) * 10) * dt;
+                        if (s.y > H) {
+                            s.y = -5;
+                            s.x = Math.random() * W;
+                        }
+                        if (s.x < 0) s.x = W;
+                        if (s.x > W) s.x = 0;
+                    }
+                }
+
+                if (gameOver) return;
+
+                timeLeft -= dt;
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    finishGame();
+                    return;
+                }
+                updateHUD();
+
+                ornamentSpawnTimer -= dt;
+                if (ornamentSpawnTimer <= 0) {
+                    spawnOrnament();
+                    ornamentSpawnTimer = 1.1;
+                }
+
+                const playerMove = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+                updateCharacterPhysics(player, playerMove, keys.jump, dt);
+                updateSantaAI(dt);
+                checkOrnamentCollection();
+
+                for (const c of currentMap.chimneys) {
+                    if (c.puffTimer > 0) c.puffTimer -= dt;
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    if (p.type === "sparkle") p.vy += 260 * dt;
+                    p.life -= dt;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                    const ft = floatingTexts[i];
+                    ft.y -= 42 * dt;
+                    ft.life -= dt;
+                    if (ft.life <= 0) floatingTexts.splice(i, 1);
+                }
+            }
+
+            // --- Vykreslování pozadí podle mapy ---
+            function drawBackgroundSquare() {
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+                skyGrad.addColorStop(0, "#0b132b");
+                skyGrad.addColorStop(0.55, "#1c2541");
+                skyGrad.addColorStop(1, "#2a3b5c");
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Měsíc
+                ctx.save();
+                ctx.shadowColor = "#fef08a";
+                ctx.shadowBlur = 40;
+                ctx.fillStyle = "#fef9c3";
+                ctx.beginPath();
+                ctx.arc(820, 88, 36, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Hvězdy
+                ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+                for (let i = 0; i < 40; i++) {
+                    const sx = (i * 97 + 40) % W;
+                    const sy = (i * 53 + 20) % 240;
+                    ctx.globalAlpha = (0.5 + 0.5 * Math.sin(globalTime * 2 + i)) * 0.8;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, (i % 3 === 0 ? 2 : 1.2), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                // Stromky
+                const trees = [{ x: 135, y: 155 }, { x: 825, y: 155 }, { x: 20, y: 430 }, { x: 935, y: 430 }];
+                for (const t of trees) {
+                    ctx.fillStyle = "#14532d";
+                    for (let i = 0; i < 4; i++) {
+                        const ly = t.y + i * 42;
+                        const lw = 38 + i * 24;
+                        ctx.beginPath();
+                        ctx.moveTo(t.x, ly - 16);
+                        ctx.lineTo(t.x - lw, ly + 42);
+                        ctx.lineTo(t.x + lw, ly + 42);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = "rgba(241, 245, 249, 0.85)";
+                    ctx.beginPath();
+                    ctx.moveTo(t.x, t.y - 16);
+                    ctx.lineTo(t.x - 18, t.y + 10);
+                    ctx.lineTo(t.x + 18, t.y + 10);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Domy
+                const houses = [
+                    { x: 20, y: 390, w: 240, h: 120, color: "#1e293b", windows: [[45, 420], [105, 420], [165, 420]] },
+                    { x: 315, y: 375, w: 330, h: 135, color: "#27273a", windows: [[350, 410], [420, 410], [500, 410], [570, 410]] },
+                    { x: 700, y: 390, w: 240, h: 120, color: "#1e293b", windows: [[730, 420], [790, 420], [850, 420]] }
+                ];
+                for (const h of houses) {
+                    ctx.fillStyle = h.color;
+                    ctx.fillRect(h.x, h.y, h.w, h.h);
+                    for (const [wx, wy] of h.windows) {
+                        ctx.save();
+                        ctx.shadowColor = "#fbbf24";
+                        ctx.shadowBlur = 14;
+                        ctx.fillStyle = "#fde68a";
+                        ctx.fillRect(wx, wy, 36, 44);
+                        ctx.restore();
+                        ctx.strokeStyle = "#78350f";
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(wx, wy, 36, 44);
+                        ctx.beginPath();
+                        ctx.moveTo(wx + 18, wy); ctx.lineTo(wx + 18, wy + 44);
+                        ctx.moveTo(wx, wy + 22); ctx.lineTo(wx + 36, wy + 22);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            function drawBackgroundFactory() {
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+                bgGrad.addColorStop(0, "#3b1d14");
+                bgGrad.addColorStop(0.6, "#5c2d1e");
+                bgGrad.addColorStop(1, "#2b160e");
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Cihlová textura stěny
+                ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+                for (let row = 0; row < 18; row++) {
+                    const y = row * 30;
+                    const offset = (row % 2) * 32;
+                    for (let x = -32; x < W; x += 64) {
+                        ctx.fillRect(x + offset, y, 58, 24);
+                    }
+                }
+
+                // Velká okna s noční oblohou za nimi
+                for (const wx of [110, 405, 700]) {
+                    ctx.fillStyle = "#172554";
+                    ctx.fillRect(wx, 60, 150, 140);
+                    ctx.strokeStyle = "#78350f";
+                    ctx.lineWidth = 6;
+                    ctx.strokeRect(wx, 60, 150, 140);
+                    ctx.beginPath();
+                    ctx.moveTo(wx + 75, 60); ctx.lineTo(wx + 75, 200);
+                    ctx.moveTo(wx, 130); ctx.lineTo(wx + 150, 130);
+                    ctx.stroke();
+                }
+
+                // Dárkové krabice v pozadí
+                const gifts = [
+                    { x: 40, y: 455, w: 42, h: 45, c: "#dc2626", r: "#fde047" },
+                    { x: 880, y: 460, w: 46, h: 40, c: "#2563eb", r: "#f8fafc" },
+                    { x: 380, y: 318, w: 38, h: 42, c: "#16a34a", r: "#fde047" },
+                    { x: 545, y: 324, w: 34, h: 36, c: "#9333ea", r: "#f8fafc" }
+                ];
+                for (const g of gifts) {
+                    ctx.fillStyle = g.c;
+                    ctx.fillRect(g.x, g.y, g.w, g.h);
+                    ctx.fillStyle = g.r;
+                    ctx.fillRect(g.x + g.w / 2 - 4, g.y, 8, g.h);
+                    ctx.fillRect(g.x, g.y + g.h / 2 - 4, g.w, 8);
+                }
+
+                // Teplé závěsné lampy
+                for (const lx of [260, 480, 700]) {
+                    ctx.strokeStyle = "#1c1917";
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, 0); ctx.lineTo(lx, 42);
+                    ctx.stroke();
+                    ctx.save();
+                    ctx.shadowColor = "#fbbf24";
+                    ctx.shadowBlur = 35;
+                    ctx.fillStyle = "#fef08a";
+                    ctx.beginPath();
+                    ctx.arc(lx, 46, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            function drawBackgroundForest() {
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+                skyGrad.addColorStop(0, "#051923");
+                skyGrad.addColorStop(0.55, "#0d3b4c");
+                skyGrad.addColorStop(1, "#1b4965");
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Polární záře (Aurora Borealis)
+                ctx.save();
+                ctx.globalAlpha = 0.24;
+                for (let i = 0; i < 3; i++) {
+                    const grad = ctx.createLinearGradient(0, 40 + i * 35, W, 160 + i * 20);
+                    grad.addColorStop(0, "rgba(16, 185, 129, 0)");
+                    grad.addColorStop(0.5, i % 2 === 0 ? "#34d399" : "#38bdf8");
+                    grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 120 + i * 30);
+                    for (let x = 0; x <= W; x += 60) {
+                        const y = 90 + i * 30 + Math.sin(x * 0.008 + globalTime * 1.2 + i) * 28;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.lineTo(W, 210 + i * 20);
+                    ctx.lineTo(0, 210 + i * 20);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Kmeny velkých stromů
+                const trunks = [100, 245, 710, 860];
+                ctx.fillStyle = "#3f2718";
+                for (const tx of trunks) {
+                    ctx.fillRect(tx, 140, 32, 360);
+                }
+
+                // Zasněžené jehličnany
+                const trees = [
+                    { x: 125, y: 150 }, { x: 835, y: 150 }, { x: 260, y: 270 }, { x: 700, y: 270 }
+                ];
+                for (const t of trees) {
+                    ctx.fillStyle = "#0f3d2e";
+                    for (let i = 0; i < 4; i++) {
+                        const ly = t.y + i * 48;
+                        const lw = 44 + i * 28;
+                        ctx.beginPath();
+                        ctx.moveTo(t.x, ly - 18);
+                        ctx.lineTo(t.x - lw, ly + 46);
+                        ctx.lineTo(t.x + lw, ly + 46);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = "rgba(241, 245, 249, 0.85)";
+                    ctx.beginPath();
+                    ctx.moveTo(t.x, t.y - 18);
+                    ctx.lineTo(t.x - 20, t.y + 12);
+                    ctx.lineTo(t.x + 20, t.y + 12);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+
+            function drawBackground() {
+                if (currentMapId === "factory") drawBackgroundFactory();
+                else if (currentMapId === "forest") drawBackgroundForest();
+                else drawBackgroundSquare();
+            }
+
+            function drawPlatforms() {
+                for (const p of currentMap.platforms) {
+                    if (p.type === "ground") {
+                        ctx.fillStyle = "#e2e8f0";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "#cbd5e1";
+                        ctx.fillRect(p.x, p.y + 18, p.w, p.h - 18);
+                    } else if (p.type === "factory_floor") {
+                        ctx.fillStyle = "#78350f";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "#451a03";
+                        ctx.fillRect(p.x, p.y + 16, p.w, p.h - 16);
+                    } else if (p.type === "ice_patch") {
+                        ctx.fillStyle = "#7dd3fc";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "rgba(255,255,255,0.65)";
+                        ctx.fillRect(p.x + 15, p.y + 2, 60, 3);
+                        ctx.fillRect(p.x + p.w - 110, p.y + 2, 70, 3);
+                    } else if (p.type === "roof") {
+                        ctx.fillStyle = p.ice ? "#38bdf8" : "#475569";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = p.ice ? "#bae6fd" : "#f8fafc";
+                        ctx.fillRect(p.x, p.y, p.w, 8);
+                    } else if (p.type === "conveyor") {
+                        ctx.fillStyle = "#334155";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "#fbbf24";
+                        const shift = (globalTime * 40) % 24;
+                        for (let cx = p.x + shift; cx < p.x + p.w - 6; cx += 24) {
+                            ctx.fillRect(cx, p.y + 3, 10, 4);
+                        }
+                    } else if (p.type === "shelf") {
+                        ctx.fillStyle = "#92400e";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "#d97706";
+                        ctx.fillRect(p.x, p.y, p.w, 5);
+                    } else if (p.type === "wood_bridge" || p.type === "branch") {
+                        ctx.fillStyle = p.type === "branch" ? "#5c3a21" : "#78350f";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "#f1f5f9";
+                        ctx.fillRect(p.x, p.y, p.w, 6);
+                    } else if (p.type === "balcony") {
+                        ctx.fillStyle = "#64748b";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "#f1f5f9";
+                        ctx.fillRect(p.x, p.y, p.w, 6);
+                    } else if (p.type === "lights") {
+                        ctx.strokeStyle = "#334155";
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y + 6);
+                        ctx.lineTo(p.x + p.w, p.y + 6);
+                        ctx.stroke();
+
+                        const bulbColors = ["#ef4444", "#facc15", "#22c55e", "#3b82f6"];
+                        for (let bx = p.x + 12; bx < p.x + p.w - 6; bx += 22) {
+                            const ci = Math.floor((bx - p.x) / 22) % bulbColors.length;
+                            const glow = 0.7 + 0.3 * Math.sin(globalTime * 4 + ci);
+                            ctx.save();
+                            ctx.fillStyle = bulbColors[ci];
+                            ctx.shadowColor = bulbColors[ci];
+                            ctx.shadowBlur = 10 * glow;
+                            ctx.beginPath();
+                            ctx.arc(bx, p.y + 8, 5, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+                    } else if (p.type === "treetop") {
+                        ctx.fillStyle = "#166534";
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.fillRect(p.x, p.y, p.w, 6);
+                    }
+                }
+            }
+
+            function drawChimneys() {
+                for (const c of currentMap.chimneys) {
+                    const squeeze = c.puffTimer > 0 ? 5 : 0;
+                    if (c.style === "spring") {
+                        // Pružina v továrně
+                        ctx.strokeStyle = "#facc15";
+                        ctx.lineWidth = 5;
+                        ctx.beginPath();
+                        ctx.moveTo(c.x + 10, c.y + c.h);
+                        ctx.lineTo(c.x + c.w - 10, c.y + c.h - 14 + squeeze);
+                        ctx.lineTo(c.x + 10, c.y + c.h - 26 + squeeze);
+                        ctx.lineTo(c.x + c.w - 10, c.y + 10 + squeeze);
+                        ctx.stroke();
+
+                        ctx.fillStyle = "#dc2626";
+                        ctx.fillRect(c.x, c.y + squeeze, c.w, 12);
+                        ctx.fillStyle = "#fde68a";
+                        ctx.fillRect(c.x + 4, c.y + 2 + squeeze, c.w - 8, 4);
+                    } else if (c.style === "geyser") {
+                        // Gejzír páry v lese
+                        ctx.fillStyle = "#475569";
+                        ctx.beginPath();
+                        ctx.moveTo(c.x, c.y + c.h);
+                        ctx.lineTo(c.x + 10, c.y + 10 + squeeze);
+                        ctx.lineTo(c.x + c.w - 10, c.y + 10 + squeeze);
+                        ctx.lineTo(c.x + c.w, c.y + c.h);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = "#bae6fd";
+                        ctx.fillRect(c.x + 8, c.y + 4 + squeeze, c.w - 16, 10);
+                    } else {
+                        // Cihlový komín na náměstí
+                        ctx.fillStyle = "#991b1b";
+                        ctx.fillRect(c.x + 4, c.y + 10 + squeeze, c.w - 8, c.h - 10 - squeeze);
+                        ctx.fillStyle = "#7f1d1d";
+                        ctx.fillRect(c.x, c.y + squeeze, c.w, 12);
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.fillRect(c.x - 2, c.y + squeeze, c.w + 4, 5);
+                    }
+                }
+            }
+
+            function drawOrnaments() {
+                for (const o of ornaments) {
+                    const bob = Math.sin(globalTime * 3.5 + o.phase) * 4;
+                    const ox = o.x;
+                    const oy = o.y + bob;
+
+                    ctx.save();
+                    if (o.type === "common") {
+                        ctx.fillStyle = o.color;
+                        ctx.beginPath();
+                        ctx.arc(ox, oy, o.r, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = "rgba(255,255,255,0.5)";
+                        ctx.beginPath();
+                        ctx.arc(ox - 3, oy - 3, 3.2, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = "#facc15";
+                        ctx.fillRect(ox - 3, oy - o.r - 3, 6, 4);
+                    } else if (o.type === "star") {
+                        ctx.shadowColor = "#facc15";
+                        ctx.shadowBlur = 16;
+                        ctx.fillStyle = "#fde047";
+                        ctx.beginPath();
+                        for (let i = 0; i < 5; i++) {
+                            const angle = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+                            const innerAngle = angle + Math.PI / 5;
+                            const px = ox + Math.cos(angle) * (o.r + 2);
+                            const py = oy + Math.sin(angle) * (o.r + 2);
+                            if (i === 0) ctx.moveTo(px, py);
+                            else ctx.lineTo(px, py);
+                            ctx.lineTo(ox + Math.cos(innerAngle) * (o.r * 0.48), oy + Math.sin(innerAngle) * (o.r * 0.48));
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (o.type === "orb") {
+                        const hue = (globalTime * 140) % 360;
+                        ctx.shadowColor = `hsl(${hue}, 90%, 65%)`;
+                        ctx.shadowBlur = 24;
+                        const grad = ctx.createRadialGradient(ox - 4, oy - 4, 2, ox, oy, o.r);
+                        grad.addColorStop(0, "#ffffff");
+                        grad.addColorStop(0.5, `hsl(${hue}, 90%, 65%)`);
+                        grad.addColorStop(1, `hsl(${(hue + 80) % 360}, 90%, 50%)`);
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(ox, oy, o.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+            }
+
+            function drawPlayer(p) {
+                const cx = p.x + p.w / 2;
+                const hop = p.grounded ? Math.abs(Math.sin(p.walkCycle)) * 3 : 0;
+                const y = p.y - hop;
+
+                ctx.save();
+                ctx.translate(cx, y);
+                ctx.scale(p.facing, 1);
+
+                ctx.fillStyle = "#451a03";
+                ctx.fillRect(-10, 38, 8, 8);
+                ctx.fillRect(2, 38, 8, 8);
+
+                ctx.fillStyle = "#10b981";
+                ctx.fillRect(-12, 18, 24, 22);
+
+                ctx.fillStyle = "#1e293b";
+                ctx.fillRect(-12, 30, 24, 5);
+                ctx.fillStyle = "#fde047";
+                ctx.fillRect(-3, 29, 6, 7);
+
+                ctx.fillStyle = "#fde68a";
+                ctx.beginPath();
+                ctx.arc(0, 11, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#0f172a";
+                ctx.beginPath();
+                ctx.arc(4, 10, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#059669";
+                ctx.beginPath();
+                ctx.moveTo(-11, 6);
+                ctx.lineTo(11, 6);
+                ctx.lineTo(-4, -10);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(-12, 3, 24, 5);
+                ctx.beginPath();
+                ctx.arc(-4, -10, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function drawSanta(s) {
+                const cx = s.x + s.w / 2;
+                const hop = s.grounded ? Math.abs(Math.sin(s.walkCycle)) * 3 : 0;
+                const y = s.y - hop;
+
+                ctx.save();
+                ctx.translate(cx, y);
+                ctx.scale(s.facing, 1);
+
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(-12, 40, 10, 8);
+                ctx.fillRect(2, 40, 10, 8);
+
+                ctx.fillStyle = "#dc2626";
+                ctx.fillRect(-14, 17, 28, 25);
+
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(-15, 37, 30, 5);
+
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(-14, 28, 28, 5);
+                ctx.fillStyle = "#fde047";
+                ctx.fillRect(-4, 27, 8, 7);
+
+                ctx.fillStyle = "#fed7aa";
+                ctx.beginPath();
+                ctx.arc(0, 11, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(2, 16, 9, 0, Math.PI);
+                ctx.fill();
+
+                ctx.fillStyle = "#0f172a";
+                ctx.beginPath();
+                ctx.arc(4, 9, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#dc2626";
+                ctx.beginPath();
+                ctx.moveTo(-11, 5);
+                ctx.lineTo(11, 5);
+                ctx.lineTo(-6, -12);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(-12, 2, 24, 5);
+                ctx.beginPath();
+                ctx.arc(-6, -12, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+
+                if (s.exclamationTimer > 0) {
+                    ctx.save();
+                    ctx.fillStyle = "#fef08a";
+                    ctx.strokeStyle = "#dc2626";
+                    ctx.lineWidth = 3;
+                    ctx.font = "900 28px sans-serif";
+                    ctx.textAlign = "center";
+                    const exY = y - 22 - Math.sin(globalTime * 16) * 3;
+                    ctx.strokeText("!", cx, exY);
+                    ctx.fillText("!", cx, exY);
+                    ctx.restore();
+                }
+            }
+
+            function drawParticles() {
+                if (currentMap.snow) {
+                    ctx.fillStyle = "#ffffff";
+                    for (const s of snowflakes) {
+                        ctx.globalAlpha = s.alpha;
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.globalAlpha = 1;
+                }
+
+                for (const p of particles) {
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                for (const ft of floatingTexts) {
+                    ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                    ctx.font = "900 20px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = ft.color;
+                    ctx.fillText(ft.text, ft.x, ft.y);
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, W, H);
+                drawBackground();
+                drawPlatforms();
+                drawChimneys();
+                drawOrnaments();
+                drawSanta(santa);
+                drawPlayer(player);
+                drawParticles();
+            }
+
+            function loop(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+                lastTime = timestamp;
+
+                update(dt);
+                render();
+                requestAnimationFrame(loop);
+            }
+
+            // Okamžitý start hry bez menu
+            syncUIButtons();
+            resetGame();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>
